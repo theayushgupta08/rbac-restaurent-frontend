@@ -3,14 +3,13 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
-// import { PrismaService } from '../../common/prisma/prisma.service';
-import { staticUsers } from '../../common/data/static-data';
+import { PrismaService } from '../../common/prisma/prisma.service';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
     private configService: ConfigService,
-    // private prisma: PrismaService,
+    private readonly prisma: PrismaService,
   ) {
     const secret = configService.get<string>('JWT_SECRET');
     if (!secret) {
@@ -22,7 +21,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       jwtFromRequest: ExtractJwt.fromExtractors([
         // First try to get token from cookie
         (request: Request) => {
-          return request?.cookies?.accessToken || null;
+          return typeof request?.cookies?.accessToken === 'string'
+            ? request.cookies.accessToken
+            : null;
         },
         // Fallback to Authorization header
         ExtractJwt.fromAuthHeaderAsBearerToken(),
@@ -32,20 +33,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: any) {
-    // Using static data instead of database
-    // const user = await this.prisma.user.findUnique({
-    //   where: { id: payload.sub },
-    //   select: {
-    //     id: true,
-    //     email: true,
-    //     name: true,
-    //     role: true,
-    //     country: true,
-    //   },
-    // });
-
-    const user = staticUsers.find(u => u.id === payload.sub);
+  async validate(payload: { sub: string }) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: payload.sub },
+      select: { id: true, email: true, role: true, country: true },
+    });
 
     if (!user) {
       throw new UnauthorizedException('User not found');

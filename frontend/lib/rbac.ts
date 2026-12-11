@@ -55,6 +55,6 @@ export function filterByCountry<T extends { country: Country }>(
 /**
  * Get user-friendly role name
  */
-export function getRoleDisplayName(role: Role): string {
+export function getRoleDisplayName(role: Role | string): string {
   return role.charAt(0) + role.slice(1).toLowerCase();
 }

@@ -33,52 +33,103 @@ enum PaymentMethodType {
   NET_BANKING
 }
 
+enum StaffRole {
+  OWNER_ADMIN
+  KITCHEN
+  WAITER
+  CASHIER
+}
+
+enum TaxPricingMode {
+  INCLUSIVE
+  EXCLUSIVE
+}
+
+enum TableSessionStatus {
+  OPEN
+  CLOSED
+}
+
+enum DiningOrderStatus {
+  PENDING_APPROVAL
+  ACCEPTED
+  PREPARING
+  READY
+  SERVED
+  REJECTED
+  CANCELLED
+}
+
+enum SessionPaymentMethod {
+  CASH
+}
+
 model User {
-  id            String          @id @default(uuid())
-  name          String
-  email         String          @unique
-  password      String
-  role          UserRole
-  country       Country
-  createdAt     DateTime        @default(now())
-  orders        Order[]
-  paymentMethods PaymentMethod[]
+  id                   String            @id @default(uuid())
+  name                 String
+  email                String            @unique
+  password             String
+  role                 UserRole
+  country              Country
+  createdAt            DateTime          @default(now())
+  orders               Order[]
+  paymentMethods       PaymentMethod[]
+  staffMemberships     RestaurantStaff[]
+  approvedDiningOrders DiningOrder[]     @relation("DiningOrderApprover")
+  closedSessions       TableSession[]    @relation("SessionCloser")
+  recordedPayments     SessionPayment[]  @relation("PaymentRecorder")
 
   @@map("users")
 }
 
 model Restaurant {
-  id        String     @id @default(uuid())
-  name      String
-  country   Country
-  isActive  Boolean    @default(true)
-  menuItems MenuItem[]
-  orders    Order[]
+  id               String            @id @default(uuid())
+  name             String
+  country          Country
+  isActive         Boolean           @default(true)
+  currencyCode     String            @default("INR")
+  timezone         String            @default("UTC")
+  taxPricingMode   TaxPricingMode    @default(EXCLUSIVE)
+  autoAcceptOrders Boolean           @default(false)
+  menuItems        MenuItem[]
+  orders           Order[]
+  staff            RestaurantStaff[]
+  menuCategories   MenuCategory[]
+  tables           RestaurantTable[]
+  tableSessions    TableSession[]
 
   @@map("restaurants")
 }
 
 model MenuItem {
-  id           String     @id @default(uuid())
-  restaurantId String
-  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  name         String
-  price        Decimal    @db.Decimal(10, 2)
-  orderItems   OrderItem[]
+  id               String            @id @default(uuid())
+  restaurantId     String
+  restaurant       Restaurant        @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  categoryId       String?
+  category         MenuCategory?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  name             String
+  description      String?
+  price            Decimal           @db.Decimal(10, 2)
+  priceMinor       Int               @default(0)
+  taxRateBps       Int?
+  isAvailable      Boolean           @default(true)
+  isActive         Boolean           @default(true)
+  orderItems       OrderItem[]
+  diningOrderItems DiningOrderItem[]
 
   @@map("menu_items")
 }
 
 model Order {
-  id          String      @id @default(uuid())
-  userId      String
-  user        User        @relation(fields: [userId], references: [id])
-  country     Country
-  status      OrderStatus @default(CREATED)
-  totalAmount Decimal     @db.Decimal(10, 2) @default(0)
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-  orderItems  OrderItem[]
+  id           String      @id @default(uuid())
+  userId       String
+  user         User        @relation(fields: [userId], references: [id])
+  country      Country
+  status       OrderStatus @default(CREATED)
+  totalAmount  Decimal     @default(0) @db.Decimal(10, 2)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  orderItems   OrderItem[]
   restaurantId String?
   restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
 
@@ -97,12 +148,140 @@ model OrderItem {
 }
 
 model PaymentMethod {
-  id           String            @id @default(uuid())
-  userId       String
-  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  type         PaymentMethodType
-  last4Digits  String
-  createdAt    DateTime          @default(now())
+  id          String            @id @default(uuid())
+  userId      String
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        PaymentMethodType
+  last4Digits String
+  createdAt   DateTime          @default(now())
 
   @@map("payment_methods")
+}
+
+model RestaurantStaff {
+  id           String     @id @default(uuid())
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role         StaffRole
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+
+  @@unique([restaurantId, userId])
+  @@index([userId, isActive])
+  @@map("restaurant_staff")
+}
+
+model MenuCategory {
+  id           String     @id @default(uuid())
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  name         String
+  taxRateBps   Int        @default(0)
+  sortOrder    Int        @default(0)
+  isActive     Boolean    @default(true)
+  menuItems    MenuItem[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([restaurantId, name])
+  @@index([restaurantId, isActive, sortOrder])
+  @@map("menu_categories")
+}
+
+model RestaurantTable {
+  id           String         @id @default(uuid())
+  restaurantId String
+  restaurant   Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  name         String
+  qrTokenHash  String         @unique
+  isActive     Boolean        @default(true)
+  sessions     TableSession[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@unique([restaurantId, name])
+  @@index([restaurantId, isActive])
+  @@map("restaurant_tables")
+}
+
+model TableSession {
+  id                     String             @id @default(uuid())
+  restaurantId           String
+  restaurant             Restaurant         @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  tableId                String
+  table                  RestaurantTable    @relation(fields: [tableId], references: [id], onDelete: Restrict)
+  status                 TableSessionStatus @default(OPEN)
+  openedAt               DateTime           @default(now())
+  closedAt               DateTime?
+  subtotalMinor          Int?
+  taxMinor               Int?
+  totalMinor             Int?
+  taxPricingModeSnapshot TaxPricingMode?
+  currencyCodeSnapshot   String?
+  closedByUserId         String?
+  closedBy               User?              @relation("SessionCloser", fields: [closedByUserId], references: [id], onDelete: SetNull)
+  orders                 DiningOrder[]
+  payment                SessionPayment?
+
+  @@index([restaurantId, status, openedAt])
+  @@index([tableId, status])
+  @@map("table_sessions")
+}
+
+model DiningOrder {
+  id               String            @id @default(uuid())
+  sessionId        String
+  session          TableSession      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  roundNumber      Int
+  idempotencyKey   String
+  requestHash      String
+  status           DiningOrderStatus @default(PENDING_APPROVAL)
+  autoAccepted     Boolean           @default(false)
+  notes            String?
+  rejectionReason  String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  approvedAt       DateTime?
+  approvedByUserId String?
+  approvedBy       User?             @relation("DiningOrderApprover", fields: [approvedByUserId], references: [id], onDelete: SetNull)
+  items            DiningOrderItem[]
+
+  @@unique([sessionId, idempotencyKey])
+  @@unique([sessionId, roundNumber])
+  @@index([sessionId, createdAt])
+  @@index([status, createdAt])
+  @@map("dining_orders")
+}
+
+model DiningOrderItem {
+  id                     String      @id @default(uuid())
+  orderId                String
+  order                  DiningOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId             String?
+  menuItem               MenuItem?   @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+  itemNameSnapshot       String
+  quantity               Int
+  unitPriceMinorSnapshot Int
+  taxRateBpsSnapshot     Int
+  lineSubtotalMinor      Int
+  taxAmountMinor         Int?
+
+  @@index([orderId])
+  @@map("dining_order_items")
+}
+
+model SessionPayment {
+  id               String               @id @default(uuid())
+  sessionId        String               @unique
+  session          TableSession         @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  amountMinor      Int
+  method           SessionPaymentMethod @default(CASH)
+  recordedByUserId String
+  recordedBy       User                 @relation("PaymentRecorder", fields: [recordedByUserId], references: [id], onDelete: Restrict)
+  createdAt        DateTime             @default(now())
+
+  @@index([createdAt])
+  @@map("session_payments")
 }

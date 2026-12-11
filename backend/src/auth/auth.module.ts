@@ -7,7 +7,6 @@ import { AuthController } from './auth.controller';
 import { AuthRepository } from './repositories/auth.repository';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtRefreshStrategy } from './strategies/jwt-refresh.strategy';
-import { PrismaService } from '../common/prisma/prisma.service';
 
 @Module({
   imports: [
@@ -32,7 +31,6 @@ import { PrismaService } from '../common/prisma/prisma.service';
     AuthRepository,
     JwtStrategy,
     JwtRefreshStrategy,
-    PrismaService,
   ],
   exports: [
     AuthService,

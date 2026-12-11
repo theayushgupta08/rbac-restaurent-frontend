@@ -14,5 +14,10 @@ export class AuthResponseDto {
     name: string;
     role: string;
     country: string;
+    memberships: Array<{
+      restaurantId: string;
+      restaurantName: string;
+      role: string;
+    }>;
   };
 }

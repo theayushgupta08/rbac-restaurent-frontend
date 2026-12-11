@@ -50,6 +50,15 @@ export default function PaymentsPage() {
     setSaving(true);
     setError("");
 
+    const method = paymentMethods.find(
+      (paymentMethod) => paymentMethod.id === methodId,
+    );
+    if (!method) {
+      setError("Payment method not found. Refresh and try again.");
+      setSaving(false);
+      return;
+    }
+
     // Validate last4Digits - must be exactly 4 characters
     const last4 = formData.last4 || method.last4 || "";
     if (!last4 || last4.length !== 4) {

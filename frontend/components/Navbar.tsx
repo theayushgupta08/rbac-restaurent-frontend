@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
 import { hasRole, canUpdatePaymentMethod } from "@/lib/rbac";
 import { getRoleDisplayName } from "@/lib/rbac";
+import type { Role } from "@/types";
 
 export function Navbar() {
   const { user, logout, isAuthenticated } = useAuth();
@@ -16,8 +17,9 @@ export function Navbar() {
     return null;
   }
 
-  const navLinks = [
+  const navLinks: { href: string; label: string; roles: Role[] }[] = [
     { href: "/dashboard", label: "Dashboard", roles: ["ADMIN", "MANAGER", "MEMBER"] },
+    { href: "/staff", label: "Staff workspace", roles: ["ADMIN", "MANAGER", "MEMBER"] },
     { href: "/restaurants", label: "Restaurants", roles: ["ADMIN", "MANAGER", "MEMBER"] },
     { href: "/cart", label: `Cart (${totalItems})`, roles: ["ADMIN", "MANAGER", "MEMBER"] },
     { href: "/orders", label: "Orders", roles: ["ADMIN", "MANAGER", "MEMBER"] },
@@ -27,7 +29,7 @@ export function Navbar() {
     navLinks.push({ href: "/payments", label: "Payments", roles: ["ADMIN"] });
   }
 
-  const visibleLinks = navLinks.filter((link) => hasRole(user, link.roles as any));
+  const visibleLinks = navLinks.filter((link) => hasRole(user, link.roles));
 
   return (
     <nav className="bg-white shadow-lg border-b border-gray-200 sticky top-0 z-50 backdrop-blur-sm bg-white/95">

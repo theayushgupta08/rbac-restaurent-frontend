@@ -38,21 +38,16 @@ export class AuthService {
 
     return {
       ...tokens,
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-        country: user.country,
-      },
+      user: this.toAuthUser(user),
     };
   }
 
   async refreshToken(refreshToken: string): Promise<AuthResponseDto> {
     try {
-      const payload = await this.jwtService.verifyAsync(refreshToken, {
-        secret: this.configService.get<string>('JWT_SECRET'),
-      });
+      const payload = await this.jwtService.verifyAsync<{ sub: string }>(
+        refreshToken,
+        { secret: this.configService.get<string>('JWT_SECRET') },
+      );
 
       const user = await this.authRepository.findById(payload.sub);
 
@@ -64,17 +59,30 @@ export class AuthService {
 
       return {
         ...tokens,
-        user: {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          role: user.role,
-          country: user.country,
-        },
+        user: this.toAuthUser(user),
       };
-    } catch (error) {
+    } catch {
       throw new BadRequestException('Invalid refresh token');
     }
+  }
+
+  private toAuthUser(
+    user: NonNullable<Awaited<ReturnType<AuthRepository['findById']>>>,
+  ) {
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      country: user.country,
+      memberships: user.staffMemberships
+        .filter((membership) => membership.restaurant.isActive)
+        .map((membership) => ({
+          restaurantId: membership.restaurantId,
+          restaurantName: membership.restaurant.name,
+          role: membership.role,
+        })),
+    };
   }
 
   private async generateTokens(userId: string, email: string) {
