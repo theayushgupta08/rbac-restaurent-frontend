@@ -152,7 +152,7 @@ A production-grade Next.js 14 frontend application with comprehensive Role-Based
 ### Installation
 
 ```bash
-cd rbac-restaurent-frontend
+cd frontend
 npm install
 ```
 
@@ -223,33 +223,35 @@ The frontend is ready for backend integration:
 ## 📦 Project Structure
 
 ```
-rbac-restaurent-frontend/
-├── app/
-│   ├── cart/
-│   ├── checkout/
-│   ├── dashboard/
-│   ├── login/
-│   ├── orders/
-│   ├── payments/
-│   ├── restaurants/
-│   ├── unauthorized/
-│   ├── layout.tsx
-│   ├── page.tsx
-│   └── globals.css
-├── components/
-│   ├── Navbar.tsx
-│   ├── ProtectedRoute.tsx
-│   └── UnauthorizedBanner.tsx
-├── contexts/
-│   ├── AuthContext.tsx
-│   └── CartContext.tsx
-├── lib/
-│   ├── api.ts
-│   ├── constants.ts
-│   └── rbac.ts
-├── types/
-│   └── index.ts
-└── README.md
+.
+├── backend/
+└── frontend/
+    ├── app/
+    │   ├── cart/
+    │   ├── checkout/
+    │   ├── dashboard/
+    │   ├── login/
+    │   ├── orders/
+    │   ├── payments/
+    │   ├── restaurants/
+    │   ├── unauthorized/
+    │   ├── layout.tsx
+    │   ├── page.tsx
+    │   └── globals.css
+    ├── components/
+    │   ├── Navbar.tsx
+    │   ├── ProtectedRoute.tsx
+    │   └── UnauthorizedBanner.tsx
+    ├── contexts/
+    │   ├── AuthContext.tsx
+    │   └── CartContext.tsx
+    ├── lib/
+    │   ├── api.ts
+    │   ├── constants.ts
+    │   └── rbac.ts
+    ├── types/
+    │   └── index.ts
+    └── README.md
 ```
 
 ## 🧪 Testing Different Roles
