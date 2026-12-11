@@ -1,7 +1,7 @@
 {
   "name": "rbac-restaurent-backend",
   "version": "0.0.1",
-  "description": "",
+  "description": "NestJS API for QR-based restaurant ordering, staff workflows, and cash settlement.",
   "author": "",
   "private": true,
   "license": "UNLICENSED",

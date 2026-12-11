@@ -1,6 +1,7 @@
 {
   "name": "rbac-restaurent-frontend",
   "version": "0.1.0",
+  "description": "Next.js interface for QR restaurant ordering and restaurant staff operations.",
   "private": true,
   "scripts": {
     "dev": "next dev --port 3001",
