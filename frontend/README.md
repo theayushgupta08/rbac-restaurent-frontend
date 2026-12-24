@@ -6,6 +6,7 @@ See the [root README](../README.md) for setup and deployment.
 | --- | --- |
 | `/` | Public site with a working demo |
 | `/signup`, `/login`, `/join/[token]` | Accounts and staff invites |
+| `/forgot`, `/reset/[token]` | Forgotten password |
 | `/qr/[token]` | What a guest sees after scanning |
 | `/app/[restaurantId]/…` | Overview, floor, kitchen, bills, menu, tables, team, settings |
 

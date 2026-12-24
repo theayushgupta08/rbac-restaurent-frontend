@@ -3,6 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { AppModule } from '../src/app.module';
+import { MailService, type Mail } from '../src/common/mail/mail.service';
 import { PrismaService } from '../src/common/prisma/prisma.service';
 import { configureApp } from '../src/configure-app';
 
@@ -14,6 +15,7 @@ describe('Jeemno API (needs an empty PostgreSQL database)', () => {
   let app: NestExpressApplication;
   let base: string;
   let nextIp = 1;
+  const outbox: Mail[] = [];
 
   // Each call comes from its own address so rate limits do not interfere.
   async function call(
@@ -37,7 +39,7 @@ describe('Jeemno API (needs an empty PostgreSQL database)', () => {
   }
 
   async function register(name: string) {
-    const email = `${name}-${randomUUID()}@example.com`;
+    const email = `${name.toLowerCase()}-${randomUUID()}@example.com`;
     const { status, body } = await call('POST', '/auth/register', {
       body: {
         name,
@@ -119,7 +121,13 @@ describe('Jeemno API (needs an empty PostgreSQL database)', () => {
     process.env.TRUST_PROXY_HOPS = '1';
     const module = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(MailService)
+      .useValue({
+        available: true,
+        send: (mail: Mail) => Promise.resolve(void outbox.push(mail)),
+      })
+      .compile();
     app = module.createNestApplication<NestExpressApplication>();
     configureApp(app);
     await app.listen(0, '127.0.0.1');
@@ -388,6 +396,73 @@ describe('Jeemno API (needs an empty PostgreSQL database)', () => {
       (await call('GET', '/auth/me', { token: changed.body.accessToken }))
         .status,
     ).toBe(200);
+  });
+
+  it('resets a forgotten password by email, once', async () => {
+    const r = await register('Nila');
+    const forgot = (email: string) =>
+      call('POST', '/auth/forgot-password', { body: { email } });
+    const reset = (token: string, password = 'brand-new-pass') =>
+      call('POST', '/auth/reset-password', { body: { token, password } });
+    const mails = () => outbox.filter((mail) => mail.to === r.email);
+    const waitForMails = async (count: number) => {
+      for (let i = 0; i < 100 && mails().length < count; i += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      expect(mails()).toHaveLength(count);
+    };
+
+    // An unknown address gets the same answer and no email.
+    const before = outbox.length;
+    const unknown = await forgot('nobody@example.com');
+    const known = await forgot(` ${r.email.toUpperCase()} `);
+    expect([unknown.status, unknown.body]).toEqual([known.status, known.body]);
+    await waitForMails(1);
+    expect(outbox).toHaveLength(before + 1);
+
+    // Only three links can be open at a time.
+    for (let count = 2; count <= 3; count += 1) {
+      await forgot(r.email);
+      await waitForMails(count);
+    }
+    await forgot(r.email);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(mails()).toHaveLength(3);
+
+    const [first, second, third] = mails().map(
+      (mail) => /\/reset\/(\S+)/.exec(mail.text)![1],
+    );
+    const prisma = app.get(PrismaService);
+    const user = await prisma.user.findUniqueOrThrow({
+      where: { email: r.email },
+      include: { passwordResets: true },
+    });
+    // The database never holds a usable link.
+    expect(JSON.stringify(user.passwordResets)).not.toContain(first);
+
+    expect((await reset('made-up')).status).toBe(400);
+    expect((await reset(first, 'short')).status).toBe(400);
+    const both = await Promise.all([reset(first), reset(first)]);
+    expect(both.map((reply) => reply.status).sort()).toEqual([200, 400]);
+    // Using one link cancels the others and signs out old sessions.
+    expect((await reset(second)).status).toBe(400);
+    expect((await reset(third)).status).toBe(400);
+    expect((await call('GET', '/auth/me', { token: r.token })).status).toBe(
+      401,
+    );
+    const login = (password: string) =>
+      call('POST', '/auth/login', { body: { email: r.email, password } });
+    expect((await login('correct-horse')).status).toBe(401);
+    expect((await login('brand-new-pass')).status).toBe(200);
+
+    await forgot(r.email);
+    await waitForMails(4);
+    await prisma.passwordReset.updateMany({
+      where: { userId: user.id },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
+    const expired = /\/reset\/(\S+)/.exec(mails()[3].text)![1];
+    expect((await reset(expired)).status).toBe(400);
   });
 
   it('requires the password before adding an existing account to a team', async () => {

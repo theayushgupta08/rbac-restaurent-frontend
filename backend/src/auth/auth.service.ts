@@ -16,10 +16,12 @@ import {
   LoginDto,
   NewRestaurantDto,
   RegisterDto,
+  ResetPasswordDto,
 } from './dto';
+import { HASH_ROUNDS } from './hash-rounds';
+import { PasswordResetService } from './password-reset.service';
 import { TokensService } from './tokens.service';
 
-const HASH_ROUNDS = 12;
 const EMAIL_TAKEN = 'An account with this email already exists';
 // Compared against when the email is unknown, so both cases take equally long.
 const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', HASH_ROUNDS);
@@ -37,6 +39,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly tokens: TokensService,
+    private readonly resets: PasswordResetService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -115,9 +118,14 @@ export class AuthService {
       data: {
         password: await bcrypt.hash(dto.newPassword, HASH_ROUNDS),
         tokenVersion: { increment: 1 },
+        passwordResets: { deleteMany: {} },
       },
     });
     return this.session(userId);
+  }
+
+  async resetPassword(dto: ResetPasswordDto) {
+    return this.session(await this.resets.reset(dto.token, dto.password));
   }
 
   async getInvite(token: string) {

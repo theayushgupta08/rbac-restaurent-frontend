@@ -95,8 +95,20 @@ model User {
   recordedPayments     SessionPayment[]  @relation("PaymentRecorder")
   placedDiningOrders   DiningOrder[]     @relation("DiningOrderPlacer")
   resolvedRequests     ServiceRequest[]
+  passwordResets       PasswordReset[]
 
   @@map("users")
+}
+
+model PasswordReset {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+
+  @@index([userId])
+  @@map("password_resets")
 }
 
 model Restaurant {
@@ -146,6 +158,7 @@ model MenuItem {
   orderItems       OrderItem[]
   diningOrderItems DiningOrderItem[]
 
+  @@index([restaurantId, categoryId])
   @@index([restaurantId, isActive])
   @@map("menu_items")
 }

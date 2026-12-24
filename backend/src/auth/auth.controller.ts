@@ -15,18 +15,24 @@ import {
   type CurrentUserPayload,
 } from '../common/http/current-user.decorator';
 import { AuthService } from './auth.service';
+import { PasswordResetService } from './password-reset.service';
 import {
   AcceptInviteDto,
   ChangePasswordDto,
+  ForgotPasswordDto,
   LoginDto,
   RefreshTokenDto,
   RegisterDto,
+  ResetPasswordDto,
 } from './dto';
 
 @ApiTags('Auth')
 @Controller()
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly resets: PasswordResetService,
+  ) {}
 
   @Post('auth/register')
   @UseGuards(ThrottlerGuard)
@@ -67,6 +73,23 @@ export class AuthController {
     @Body() dto: ChangePasswordDto,
   ) {
     return this.auth.changePassword(user.userId, dto);
+  }
+
+  @Post('auth/forgot-password')
+  @HttpCode(200)
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: 900_000 } })
+  @ApiOperation({ summary: 'Email a reset link if the account exists' })
+  forgotPassword(@Body() dto: ForgotPasswordDto) {
+    return this.resets.request(dto.email);
+  }
+
+  @Post('auth/reset-password')
+  @HttpCode(200)
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.auth.resetPassword(dto);
   }
 
   @Get('public/invites/:token')

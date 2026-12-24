@@ -58,7 +58,9 @@ The seed creates "Spice Garden" with 30 days of invented sales. Sign in as
 4. **Set `QR_SECRET` before printing any table codes and never change it.** Codes
    that are already printed keep working, but they can't be shown or reprinted
    under a different secret.
-5. Serve both over HTTPS.
+5. Set `SMTP_URL` and `MAIL_FROM` from any email provider, or people who forget
+   their password can't get back in. Send yourself a reset link to check it.
+6. Serve both over HTTPS.
 
 Run one API instance. Live updates and rate limits are held in its memory, so
 more than one needs a Socket.IO adapter and a shared throttler store first. The
@@ -75,8 +77,8 @@ serverless functions.
 
 ## Known limits
 
-- No email is sent. Owners share invite links themselves, and there is no
-  forgotten-password reset.
+- Password reset links are the only email sent. Owners share invite links
+  themselves.
 - UPI payments go directly to the restaurant. The cashier confirms the money
   arrived; the app cannot check it.
 - One bill per table, with no split bills, discounts or refunds.

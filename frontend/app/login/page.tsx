@@ -12,6 +12,7 @@ export default function LoginPage() {
       <AuthForm path="/auth/login" submit="Sign in">
         <Field label="Email"><Input name="email" type="email" required autoComplete="email" /></Field>
         <Field label="Password"><Input name="password" type="password" required autoComplete="current-password" /></Field>
+        <p><Link href="/forgot" className="font-semibold text-brand underline">Forgot your password?</Link></p>
       </AuthForm>
     </AuthPage>
   );
