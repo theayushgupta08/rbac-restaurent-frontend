@@ -1,38 +1,29 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Anek_Latin } from "next/font/google";
+import { AuthProvider } from "@/components/auth";
+import { ToastProvider } from "@/components/toast";
+import { BRAND } from "@/lib/brand";
 import "./globals.css";
-import { AuthProvider } from "@/contexts/AuthContext";
-import { CartProvider } from "@/contexts/CartContext";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const anek = Anek_Latin({
+  subsets: ["latin", "latin-ext"],
+  axes: ["wdth"],
+  variable: "--font-anek",
 });
 
 export const metadata: Metadata = {
-  title: "Restaurant App - RBAC",
-  description: "Role-based access control restaurant management system",
+  title: { default: `${BRAND.name}: QR ordering for restaurants`, template: `%s · ${BRAND.name}` },
+  description: BRAND.description,
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = { themeColor: "#2c1347" };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+    <html lang="en" className={anek.variable}>
+      <body>
         <AuthProvider>
-          <CartProvider>
-            {children}
-          </CartProvider>
+          <ToastProvider>{children}</ToastProvider>
         </AuthProvider>
       </body>
     </html>

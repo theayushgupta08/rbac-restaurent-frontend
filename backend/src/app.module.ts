@@ -1,22 +1,21 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
-import { PrismaModule } from './common/prisma/prisma.module';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module';
-import { RestaurantMvpModule } from './restaurant-mvp/restaurant-mvp.module';
+import { PrismaModule } from './common/prisma/prisma.module';
+import { HealthController } from './health.controller';
+import { RestaurantModule } from './restaurant/restaurant.module';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({
-      isGlobal: true,
-      envFilePath: '.env',
-    }),
+    ConfigModule.forRoot({ isGlobal: true, envFilePath: '.env' }),
+    // Applied per route (see ThrottlerGuard usages): guests in one restaurant
+    // usually share an IP address, so a blanket limit would lock them out.
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
     PrismaModule,
     AuthModule,
-    RestaurantMvpModule,
+    RestaurantModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
+  controllers: [HealthController],
 })
 export class AppModule {}

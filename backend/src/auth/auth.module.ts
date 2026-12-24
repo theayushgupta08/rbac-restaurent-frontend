@@ -1,41 +1,32 @@
 import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
-import { ConfigModule, ConfigService } from '@nestjs/config';
-import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
-import { AuthRepository } from './repositories/auth.repository';
+import { AuthService } from './auth.service';
+import { MailService } from '../common/mail/mail.service';
+import { PasswordResetService } from './password-reset.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
-import { JwtRefreshStrategy } from './strategies/jwt-refresh.strategy';
+import { TokensService } from './tokens.service';
 
 @Module({
   imports: [
     PassportModule,
     JwtModule.registerAsync({
-      imports: [ConfigModule],
-      useFactory: async (configService: ConfigService) => ({
-        secret: configService.get<string>('JWT_SECRET'),
-        signOptions: {
-          expiresIn: configService.get<string>(
-            'JWT_ACCESS_TOKEN_EXPIRATION',
-            '15m',
-          ),
-        },
-      }),
       inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        secret: config.getOrThrow<string>('JWT_SECRET'),
+      }),
     }),
   ],
   controllers: [AuthController],
   providers: [
     AuthService,
-    AuthRepository,
+    PasswordResetService,
+    MailService,
+    TokensService,
     JwtStrategy,
-    JwtRefreshStrategy,
   ],
-  exports: [
-    AuthService,
-    PassportModule, // Export PassportModule so other modules can use JWT guards
-    JwtStrategy, // Export JwtStrategy so it's available to other modules
-  ],
+  exports: [AuthService, TokensService],
 })
 export class AuthModule {}
