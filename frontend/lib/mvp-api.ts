@@ -1,5 +1,4 @@
-import axios from "axios";
-import { API_BASE_URL } from "./constants";
+import { http as client } from "./http";
 import {
   MvpMenuItem,
   MvpOrder,
@@ -8,12 +7,6 @@ import {
   MvpTableSession,
   StaffMembership,
 } from "@/types";
-
-const client = axios.create({
-  baseURL: API_BASE_URL,
-  withCredentials: true,
-  headers: { "Content-Type": "application/json" },
-});
 
 function data<T>(response: { data: { data?: T } | T }): T {
   const body = response.data;

@@ -1,18 +1,6 @@
-import axios from "axios";
 import { API_BASE_URL } from "./constants";
+import { http as api } from "./http";
 import { Restaurant, Order, PaymentMethod, DashboardStats, User, MenuItem } from "@/types";
-
-const api = axios.create({
-  baseURL: API_BASE_URL,
-  headers: {
-    "Content-Type": "application/json",
-  },
-  withCredentials: true, // Include cookies in all requests
-});
-
-// Note: Authentication is handled via HTTP-only cookies set by the backend
-// Cookies are automatically sent with requests when withCredentials is true
-// No need to manually add Authorization header - backend reads from cookies
 
 // API service functions - calls to backend endpoints
 export const apiService = {
